@@ -13,6 +13,7 @@ using AIW.Application.Analysis.DTOs;
 
 namespace AIW.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/documents")]public class DocumentReviewController: ControllerBase
 {

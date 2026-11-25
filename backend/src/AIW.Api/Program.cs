@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using AIW.Application.Analysis.Services;
 using Microsoft.IdentityModel.Tokens;
+using AIW.Application.Interfaces;
+using AIW.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var aiServiceBaseUrl = builder.Configuration["AiService:BaseUrl"] ?? "http://localhost:8000";
@@ -38,7 +40,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection"),
         b => b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName)
     ));
-
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
 builder.Services.AddScoped<IApplicationDbContext>(sp => 
     sp.GetRequiredService<ApplicationDbContext>());
 
@@ -107,6 +110,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors(corsPolicyName);
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

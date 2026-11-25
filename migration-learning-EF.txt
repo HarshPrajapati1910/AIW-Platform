@@ -1,0 +1,100 @@
+================================================================================
+                    ENTITY FRAMEWORK CORE (EF CORE) MIGRATIONS CHEATSHEET
+================================================================================
+Project: AIW-Platform
+Working Directory: Run these commands from the project root (where AIW.sln is located)
+--------------------------------------------------------------------------------
+
+[0] ONE-TIME SETUP: INSTALL / UPDATE EF TOOL
+--------------------------------------------------------------------------------
+Command:
+dotnet tool update --global dotnet-ef
+Explanation: Installs or updates the EF Core command-line tool globally on your computer.
+
+
+[1] NORMAL WORKFLOW (Day-to-day development)
+--------------------------------------------------------------------------------
+Step 1 - Create a new migration (after modifying DbContext or Entities):
+dotnet ef migrations add <MigrationName> --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Generates C# migration files comparing your code changes against the database schema snapshot.
+
+Step 2 - Apply pending migrations to the database:
+dotnet ef database update --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Executes all unapplied migration scripts against SQL Server to update your database.
+
+
+[2] UNDO / ROLLBACK WORKFLOW (When you make a mistake or want to revert)
+--------------------------------------------------------------------------------
+Step 1 - Roll back the database to a specific previous migration:
+dotnet ef database update <TargetPreviousMigrationName> --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Downgrades the database schema back to the specified migration by running Down() methods.
+
+Step 2 - Remove the last migration file (MUST be done only after rolling back the database):
+dotnet ef migrations remove --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Deletes the most recent migration file from your project if it has not been applied to the database.
+
+
+[3] CURRENT TASK: REMOVING 'AspNet' PREFIX FROM TABLE NAMES
+--------------------------------------------------------------------------------
+Option A: Clean Reset (Drops AspNet tables and recreates fresh clean tables)
+  1. Roll back to the migration before AddIdentityTables:
+     dotnet ef database update 20261026161504_AddIdentityAndUserRbac --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+     Explanation: Drops AspNet* tables from SQL Server and returns DB to the previous state.
+
+  2. Remove the AddIdentityTables migration file:
+     dotnet ef migrations remove --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+     Explanation: Deletes the AddIdentityTables migration file from the codebase.
+
+  3. (Update ApplicationDbContext.cs with clean table names: Users, Roles, etc.)
+
+  4. Create fresh migration:
+     dotnet ef migrations add AddIdentityTables --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+     Explanation: Generates a brand new migration file containing clean table names.
+
+  5. Apply to database:
+     dotnet ef database update --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+     Explanation: Creates dbo.Users, dbo.Roles, etc. directly in SQL Server.
+
+Option B: Rename Existing Tables (Keeps existing data in tables)
+  1. (Update ApplicationDbContext.cs with clean table names)
+
+  2. Add rename migration:
+     dotnet ef migrations add RenameIdentityTables --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+     Explanation: Generates a migration script using sp_rename to rename AspNet* tables to clean names.
+
+  3. Apply rename to database:
+     dotnet ef database update --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+     Explanation: Renames the tables directly inside SQL Server without losing data.
+
+
+[4] INSPECTION & DIAGNOSTICS COMMANDS
+--------------------------------------------------------------------------------
+Check migration status (see which migrations are applied and which are pending):
+dotnet ef migrations list --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Lists all migrations and indicates which ones are currently applied to your database.
+
+Generate SQL script to inspect SQL before executing:
+dotnet ef migrations script --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Outputs the raw SQL script that EF Core would execute against SQL Server.
+
+Generate SQL script between two migrations:
+dotnet ef migrations script <FromMigration> <ToMigration> --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Outputs SQL script for changes between two specific migrations.
+
+Drop the entire database (Extreme reset):
+dotnet ef database drop --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+Explanation: Completely deletes the entire database from SQL Server (use with caution).
+
+
+================================================================================
+VISUAL STUDIO PACKAGE MANAGER CONSOLE (PMC) ALTERNATIVE COMMANDS
+(Select 'AIW.Infrastructure' as Default Project and 'AIW.Api' as Startup Project)
+================================================================================
+Add-Migration <MigrationName>                     -> Creates a new migration file.
+Update-Database                                  -> Applies all pending migrations to the database.
+Update-Database <TargetPreviousMigrationName>     -> Rolls back database schema to a specific migration.
+Remove-Migration                                 -> Deletes the last migration file.
+Get-Migration                                    -> Lists all migrations and their status.
+Script-Migration                                 -> Generates raw SQL script for inspection.
+Drop-Database                                    -> Drops the database.
+================================================================================

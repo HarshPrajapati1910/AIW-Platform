@@ -1,5 +1,6 @@
 using AIW.Application.Common.Interfaces;
 using AIW.Application.Documents.DTOs;
+using AIW.Application.Interfaces;
 using AIW.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -9,11 +10,16 @@ namespace AIW.Application.Documents.Services;
 public class DocumentService : IDocumentService
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserContext _currentUser;
     private readonly ILogger<DocumentService> _logger;
 
-    public DocumentService(IApplicationDbContext context, ILogger<DocumentService> logger)
+    public DocumentService(
+        IApplicationDbContext context,
+        ICurrentUserContext currentUser,
+        ILogger<DocumentService> logger)
     {
         _context = context;
+        _currentUser = currentUser;
         _logger = logger;
     }
 
@@ -21,6 +27,7 @@ public class DocumentService : IDocumentService
     {
         return await _context.Documents
             .AsNoTracking()
+            .Where(d => d.UserId == _currentUser.UserId)
             .OrderByDescending(d => d.UpdatedAt)
             .Select(d => new DocumentListItemResponse
             {
@@ -36,6 +43,7 @@ public class DocumentService : IDocumentService
     {
         var document = await _context.Documents
             .AsNoTracking()
+            .Where(d => d.UserId == _currentUser.UserId)
             .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
         if (document is null)
@@ -53,6 +61,7 @@ public class DocumentService : IDocumentService
         var document = new Document
         {
             Id = Guid.NewGuid(),
+            UserId = _currentUser.UserId,
             Title = request.Title.Trim(),
             Content = request.Content,
             CreatedAt = now,
@@ -68,7 +77,9 @@ public class DocumentService : IDocumentService
 
     public async Task<DocumentResponse?> UpdateAsync(Guid id, UpdateDocumentRequest request, CancellationToken cancellationToken = default)
     {
-        var document = await _context.Documents.FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+        var document = await _context.Documents
+            .Where(d => d.UserId == _currentUser.UserId)
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
         if (document is null)
         {
@@ -88,7 +99,9 @@ public class DocumentService : IDocumentService
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var document = await _context.Documents.FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+        var document = await _context.Documents
+            .Where(d => d.UserId == _currentUser.UserId)
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
         if (document is null)
         {
