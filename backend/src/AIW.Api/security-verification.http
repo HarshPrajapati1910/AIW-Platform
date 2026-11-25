@@ -1,0 +1,75 @@
+@baseUrl = http://localhost:5200/api
+
+### 1. TEST: Unauthenticated access MUST be blocked (Expect: 401 Unauthorized)
+GET {{baseUrl}}/documents
+Content-Type: application/json
+
+### 2. TEST: Role Escalation Prevention on Registration (Expect: 200 OK, but role MUST be "Member", NOT "Admin")
+# @name registerUserA
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "usera.test@aiw.local",
+  "password": "StrongPassword@123",
+  "fullName": "User A",
+  "role": "Admin"
+}
+
+### 3. Login as User A to capture JWT Token
+# @name loginUserA
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "usera.test@aiw.local",
+  "password": "StrongPassword@123"
+}
+
+###
+@tokenA = {{loginUserA.response.body.token}}
+
+### 4. Create a Document as User A (Expect: 200/201 OK)
+# @name createDocA
+POST {{baseUrl}}/documents
+Authorization: Bearer {{tokenA}}
+Content-Type: application/json
+
+{
+  "title": "User A Confidential PRD",
+  "content": "Secret architecture notes for User A only."
+}
+
+###
+@docIdA = {{createDocA.response.body.id}}
+
+### 5. Register & Login as User B
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "userb.test@aiw.local",
+  "password": "StrongPassword@123",
+  "fullName": "User B"
+}
+
+###
+# @name loginUserB
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "userb.test@aiw.local",
+  "password": "StrongPassword@123"
+}
+
+###
+@tokenB = {{loginUserB.response.body.token}}
+
+### 6. TEST: Cross-User List Isolation (Expect: 200 OK with EMPTY array [] — User A's doc MUST NOT appear)
+GET {{baseUrl}}/documents
+Authorization: Bearer {{tokenB}}
+
+### 7. TEST: Cross-User Direct ID Access (Expect: 404 Not Found — User B cannot access User A's doc ID)
+GET {{baseUrl}}/documents/{{docIdA}}
+Authorization: Bearer {{tokenB}}

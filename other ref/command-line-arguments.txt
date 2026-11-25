@@ -1,0 +1,68 @@
+# Create root solution directory
+mkdir aiw-platform
+cd aiw-platform
+
+# Create the .NET solution
+dotnet new sln -n AIW
+
+# Create the layered architecture projects
+dotnet new classlib -n AIW.Domain -o backend/src/AIW.Domain
+dotnet new classlib -n AIW.Application -o backend/src/AIW.Application
+dotnet new classlib -n AIW.Infrastructure -o backend/src/AIW.Infrastructure
+dotnet new webapi -n AIW.Api -o backend/src/AIW.Api --use-controllers
+
+# Add projects to the solution
+dotnet sln add backend/src/AIW.Domain/AIW.Domain.csproj
+dotnet sln add backend/src/AIW.Application/AIW.Application.csproj
+dotnet sln add backend/src/AIW.Infrastructure/AIW.Infrastructure.csproj
+dotnet sln add backend/src/AIW.Api/AIW.Api.csproj
+
+# Establish Clean Architecture project dependencies
+dotnet add backend/src/AIW.Application/AIW.Application.csproj reference backend/src/AIW.Domain/AIW.Domain.csproj
+dotnet add backend/src/AIW.Infrastructure/AIW.Infrastructure.csproj reference backend/src/AIW.Domain/AIW.Domain.csproj
+dotnet add backend/src/AIW.Infrastructure/AIW.Infrastructure.csproj reference backend/src/AIW.Application/AIW.Application.csproj
+dotnet add backend/src/AIW.Api/AIW.Api.csproj reference backend/src/AIW.Application/AIW.Application.csproj
+dotnet add backend/src/AIW.Api/AIW.Api.csproj reference backend/src/AIW.Infrastructure/AIW.Infrastructure.csproj
+
+
+
+
+# Generate the Angular application with routing and SCSS
+npx @angular/cli@22.0.3 new frontend --routing --style=scss --skip-tests=false --ssr=false
+
+
+# Add EF Core and SQL Server support to AIW.Infrastructure (v9.0.2)
+dotnet add src/AIW.Infrastructure/AIW.Infrastructure.csproj package Microsoft.EntityFrameworkCore.SqlServer -v 9.0.2
+dotnet add src/AIW.Infrastructure/AIW.Infrastructure.csproj package Microsoft.EntityFrameworkCore.Design -v 9.0.2
+
+# Add EF Core abstractions to AIW.Application (v9.0.2)
+dotnet add src/AIW.Application/AIW.Application.csproj package Microsoft.EntityFrameworkCore -v 9.0.2
+
+# Add EF Core Tools to the API layer for migration execution (v9.0.2)
+dotnet add src/AIW.Api/AIW.Api.csproj package Microsoft.EntityFrameworkCore.Design -v 9.0.2
+
+
+dotnet build
+
+dotnet tool install --global dotnet-ef --version 9.0.2
+
+from root directory [e.g., AIW-Platform]
+# Create the initial migration
+dotnet ef migrations add InitialCreate --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api --output-dir Persistence/Migrations
+
+# Apply the migration to create AIW_Db and the Documents table
+dotnet ef database update --project backend/src/AIW.Infrastructure --startup-project backend/src/AIW.Api
+
+dotnet add backend/src/AIW.Api/AIW.Api.csproj package Swashbuckle.AspNetCore
+
+
+# Remove the incompatible Swashbuckle package
+dotnet remove backend/src/AIW.Api/AIW.Api.csproj package Swashbuckle.AspNetCore
+
+# Add .NET 9 native OpenAPI support
+dotnet add backend/src/AIW.Api/AIW.Api.csproj package Microsoft.AspNetCore.OpenApi -v 9.0.2
+
+# Add Scalar UI (the modern, cleaner OpenAPI UI for .NET 9)
+dotnet add backend/src/AIW.Api/AIW.Api.csproj package Scalar.AspNetCore -v 2.0.18
+
+dotnet run --project backend/src/AIW.Api

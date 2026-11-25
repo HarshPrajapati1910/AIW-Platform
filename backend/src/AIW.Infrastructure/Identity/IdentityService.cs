@@ -31,16 +31,19 @@ public class IdentityService(
         if (!result.Succeeded)
             return (false, string.Join("; ", result.Errors.Select(e => e.Description)), null);
 
-        var targetRole = string.Equals(request.Role, "Admin", StringComparison.OrdinalIgnoreCase) ? "Admin" : "Member";
-        if (!await roleManager.RoleExistsAsync(targetRole))
+        // Security: Never trust client-supplied roles on public self-registration.
+        // Elevated workspace roles (WorkspaceOwner, ProjectManager, Architect) are granted per-workspace later.
+        const string defaultRole = "Member";
+
+        if (!await roleManager.RoleExistsAsync(defaultRole))
         {
-            await roleManager.CreateAsync(new IdentityRole<Guid>(targetRole));
+            await roleManager.CreateAsync(new IdentityRole<Guid>(defaultRole)); // Adjust generic type if your IdentityRole uses string
         }
 
-        await userManager.AddToRoleAsync(user, targetRole);
-        var token = GenerateJwtToken(user, targetRole);
+        await userManager.AddToRoleAsync(user, defaultRole);
+        var token = GenerateJwtToken(user, defaultRole);
 
-        return (true, null, new AuthResponse(token, user.Email!, targetRole, user.Id));
+        return (true, null, new AuthResponse(token, user.Email!, defaultRole, user.Id));
     }
 
     public async Task<(bool Succeeded, string? Error, AuthResponse? Response)> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)

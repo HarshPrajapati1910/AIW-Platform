@@ -1,0 +1,53 @@
+# Project Planning & Decision Notes
+
+## Project: Customer Portal Upgrade
+
+We need to finish the customer portal upgrade soon because the current portal is slow and customers are complaining about login issues.
+
+The first thing is to investigate Google OAuth authentication. Rahul said he can check the Google OAuth documentation and prepare a small proof of concept. We should probably have this done by Friday, although we haven't officially confirmed the deadline yet.
+
+The backend APIs also need to be updated. The current customer API still returns some unnecessary fields and the response time is higher than expected. Priya will review the existing APIs and identify which endpoints need changes. After that, the backend team should implement the required changes.
+
+There was also a discussion about whether we should use Stripe or Razorpay for the new payment functionality. The team has not made a final decision yet. Finance prefers Razorpay because of the pricing, while the product team thinks Stripe has better developer documentation. We need to compare transaction fees, refund handling, webhook support, international payments, and integration effort before deciding.
+
+Testing is another concern. We currently don't have enough automated tests for the payment flow. Amit mentioned that the QA team can prepare test cases once the payment API is finalized. We should also include failure scenarios such as failed payments, duplicate requests, payment timeout, and webhook failures.
+
+The production database should not be modified directly during development. Someone suggested creating a separate staging database, but this still needs confirmation from DevOps.
+
+There is also a problem with the login error reported by three customers last week. We don't know yet whether the issue is related to Google OAuth, expired sessions, or the frontend token handling. The development team should investigate this before the next release.
+
+The UI team is planning to improve the dashboard as well. They want to add a recent activity section and improve the loading experience. However, this is not considered critical for the first release and can probably be moved to the next sprint if the team doesn't have enough time.
+
+We should have a short meeting on Thursday to review the OAuth POC, API changes, payment gateway comparison, and customer login issue.
+
+Current priorities are:
+
+1. Investigate the customer login problem.
+2. Complete the Google OAuth proof of concept.
+3. Review and update the backend APIs.
+4. Compare Stripe and Razorpay.
+5. Prepare payment test cases.
+6. Decide whether a staging database is required.
+7. Improve the dashboard if time permits.
+
+The release date has not been finalized. Product suggested the 20th of this month, but engineering has not confirmed whether that is realistic.
+
+One more thing: before anything is released to production, the QA team must verify the critical flows and someone from Product should approve the final release.
+
+---
+
+## Additional Notes
+
+- Rahul — Google OAuth investigation / POC
+- Priya — Backend API review
+- Amit — Payment testing
+- DevOps — Staging database discussion
+- Product — Final release approval
+
+Some deadlines mentioned above are tentative and should not be treated as confirmed commitments.
+
+The team should avoid assuming ownership where it has not been explicitly assigned.
+
+The payment gateway decision is still open.
+
+The dashboard improvements are optional for the current release.

@@ -8,9 +8,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace AIW.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
 [Produces("application/json")]
 public class DocumentsController : ControllerBase
 {
