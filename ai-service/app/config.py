@@ -1,20 +1,11 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
+import os
+from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
-    app_name: str = "AIW AI Service"
-    ollama_base_url: str = "http://localhost:11434"
-    model_name: str = "qwen2.5:3b"
-    temperature: float = 0.1
-    request_timeout_seconds: float = 180.0
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        env_prefix="AIW_",
-    )
-
-    # class Config:
-    #     env_prefix = "AIW_"
-
+    OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "ollama")
+    CODE_MODEL: str = os.getenv("CODE_MODEL", "qwen2.5:3b")
+    PLANNER_MODEL: str = os.getenv("PLANNER_MODEL", "qwen2.5:3b")
+    INTERNAL_API_KEY: str = os.getenv("INTERNAL_API_KEY", "dev-internal-secret-key")
 
 settings = Settings()
