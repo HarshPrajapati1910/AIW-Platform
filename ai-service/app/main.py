@@ -6,6 +6,7 @@ from app.core.llm_factory import LLMFactory
 import uvicorn
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router as review_router
+from app.api.planner_routes import router as planner_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -23,6 +24,7 @@ app.add_middleware(
 )
 
 app.include_router(review_router)
+app.include_router(planner_router)
 @app.get("/health", response_model=HealthResponse, tags=["System"])
 async def health_check():
     health = await ollama_service.check_health()
