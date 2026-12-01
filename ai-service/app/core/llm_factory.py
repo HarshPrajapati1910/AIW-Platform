@@ -38,3 +38,20 @@ def get_chat_model(
     #     return AzureChatOpenAI(...)
 
     raise ValueError(f"Unsupported LLM provider: '{provider}'")
+
+class LLMFactory:
+    """Backward-compatible facade for existing prototype agents and startup checks."""
+
+    @staticmethod
+    def get_json_llm(
+        task_type: str = "code",
+        byok_config: dict[str, Any] | None = None,
+    ) -> BaseChatModel:
+        return get_chat_model(task_type=task_type, byok_config=byok_config, json_mode=True)
+
+    @staticmethod
+    def get_text_llm(
+        task_type: str = "code",
+        byok_config: dict[str, Any] | None = None,
+    ) -> BaseChatModel:
+        return get_chat_model(task_type=task_type, byok_config=byok_config, json_mode=False)
