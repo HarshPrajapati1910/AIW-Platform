@@ -15,6 +15,15 @@ public class DocumentReviewReport
     public int ArchitectureScore { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
 
+    // MVP1 Git & Requirement Traceability Metadata (Zero source code stored)
+    public Guid? WorkspaceId { get; set; }
+    public Guid? WorkTaskId { get; set; }
+    public string? GitRepoUrl { get; set; }
+    public string? BranchName { get; set; }
+    public string? CommitSha { get; set; }
+    public int? PullRequestNumber { get; set; }
+    public string? TraceabilitySummaryJson { get; set; }
+
     public List<DocumentReviewFinding> Findings { get; private set; } = new();
 
     protected DocumentReviewReport() { } // EF Core

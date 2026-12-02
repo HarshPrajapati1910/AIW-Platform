@@ -11,6 +11,7 @@ using AIW.Application.Analysis.Services;
 using Microsoft.IdentityModel.Tokens;
 using AIW.Application.Interfaces;
 using AIW.Api.Services;
+using AIW.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 var aiServiceBaseUrl = builder.Configuration["AiService:BaseUrl"] ?? "http://localhost:8000";
@@ -47,6 +48,7 @@ builder.Services.AddScoped<IApplicationDbContext>(sp =>
 
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IDocumentExtractor, DocumentExtractor>();
+builder.Services.AddScoped<IBlobStorageService, LocalDiskBlobStorageService>();
 // 3. CORS policy for Angular dev server
 const string corsPolicyName = "AllowAngularDev";
 builder.Services.AddCors(options =>

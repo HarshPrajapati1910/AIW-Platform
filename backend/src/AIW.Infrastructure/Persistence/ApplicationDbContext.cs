@@ -17,6 +17,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
 
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentReviewReport> DocumentReviewReports => Set<DocumentReviewReport>();
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+    public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+    public DbSet<ProjectDocument> ProjectDocuments => Set<ProjectDocument>();
+    public DbSet<WorkTask> WorkTasks => Set<WorkTask>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +32,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         modelBuilder.Entity<IdentityUserLogin<Guid>>(b => b.ToTable("UserLogins"));
         modelBuilder.Entity<IdentityRoleClaim<Guid>>(b => b.ToTable("RoleClaims"));
         modelBuilder.Entity<IdentityUserToken<Guid>>(b => b.ToTable("UserTokens"));
+        
         // Automatically applies all configurations implementing IEntityTypeConfiguration in this assembly
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
