@@ -7,7 +7,7 @@ namespace AIW.Domain.Entities;
 public class DocumentReviewReport
 {
     public Guid Id { get; private set; }
-    public Guid DocumentId { get; private set; }
+    public Guid? DocumentId { get; private set; }
     public int OverallScore { get; private set; }
     public string ExecutiveSummary { get; private set; } = string.Empty;
     public int SecurityScore { get; private set; }
@@ -49,6 +49,40 @@ public class DocumentReviewReport
     public void AddFinding(string domain, string severity, string title, string description, string problematicCode, string recommendedPatch)
     {
         Findings.Add(new DocumentReviewFinding(Id, domain, severity, title, description, problematicCode, recommendedPatch));
+    }
+
+    public static DocumentReviewReport CreateGitAuditReport(
+        Guid workspaceId,
+        Guid? workTaskId,
+        string repoUrl,
+        string branchName,
+        string commitSha,
+        int? pullRequestNumber,
+        int overallScore,
+        string executiveSummary,
+        int securityScore,
+        int performanceScore,
+        int architectureScore,
+        string traceabilitySummaryJson)
+    {
+        return new DocumentReviewReport
+        {
+            Id = Guid.NewGuid(),
+            DocumentId = null,
+            WorkspaceId = workspaceId,
+            WorkTaskId = workTaskId,
+            GitRepoUrl = repoUrl,
+            BranchName = branchName,
+            CommitSha = commitSha,
+            PullRequestNumber = pullRequestNumber,
+            OverallScore = overallScore,
+            ExecutiveSummary = executiveSummary,
+            SecurityScore = securityScore,
+            PerformanceScore = performanceScore,
+            ArchitectureScore = architectureScore,
+            TraceabilitySummaryJson = traceabilitySummaryJson,
+            CreatedAtUtc = DateTime.UtcNow
+        };
     }
 }
 
