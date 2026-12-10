@@ -12,6 +12,12 @@ using Microsoft.IdentityModel.Tokens;
 using AIW.Application.Interfaces;
 using AIW.Api.Services;
 using AIW.Infrastructure.Storage;
+using Hangfire;
+using AIW.Application.Services;
+using AIW.Infrastructure.BackgroundJobs;
+using AIW.Application.Interfaces;
+using AIW.Application.Services;
+using AIW.Infrastructure.ExternalServices;
 
 var builder = WebApplication.CreateBuilder(args);
 var aiServiceBaseUrl = builder.Configuration["AiService:BaseUrl"] ?? "http://localhost:8000";
@@ -31,10 +37,16 @@ builder.Services.AddHttpClient<IAgentReviewClient, AgentReviewClient>(client =>
     client.BaseAddress = new Uri(aiServiceBaseUrl);
     client.Timeout = Timeout.InfiniteTimeSpan; 
 });
-
+builder.Services.AddHttpClient("AiService", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["AiService:BaseUrl"] ?? "http://localhost:8000");
+    client.Timeout = TimeSpan.FromMinutes(5);
+});
 // Register .NET 9 native OpenAPI
 builder.Services.AddOpenApi();
-
+builder.Services.AddScoped<WorkspacePlannerService>();
+builder.Services.AddScoped<GitAuditOrchestrator>();
+builder.Services.AddScoped<IJobDispatcher, HangfireSqlJobDispatcher>();
 // 2. Database registration
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
@@ -49,6 +61,17 @@ builder.Services.AddScoped<IApplicationDbContext>(sp =>
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IDocumentExtractor, DocumentExtractor>();
 builder.Services.AddScoped<IBlobStorageService, LocalDiskBlobStorageService>();
+//builder.Services.AddScoped<IAiServiceClient, HttpAiServiceClient>();
+builder.Services.AddScoped<IWorkspaceAiClient, HttpAiServiceClient>();
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddHangfireServer(options =>
+{
+    options.WorkerCount = 1; // Prevents local Ollama RAM/VRAM exhaustion
+});
 // 3. CORS policy for Angular dev server
 const string corsPolicyName = "AllowAngularDev";
 builder.Services.AddCors(options =>
@@ -108,6 +131,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     // Expose interactive API documentation at /scalar/v1
     app.MapScalarApiReference();
+    app.UseHangfireDashboard("/hangfire");
 }
 
 app.UseHttpsRedirection();
