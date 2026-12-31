@@ -4,6 +4,7 @@ import logging
 from typing import Any, Dict
 from langchain_core.messages import SystemMessage, HumanMessage
 from app.core.llm_factory import LLMFactory
+from app.core.model_logging import ainvoke_model
 
 logger = logging.getLogger(__name__)
 
@@ -27,11 +28,14 @@ class BaseAgent(abc.ABC):
                 SystemMessage(content=system_prompt),
                 HumanMessage(content=user_prompt)
             ]
-            response = await self.llm.ainvoke(messages)
+            response = await ainvoke_model(self.llm, messages, f"review.{self.agent_name}")
             return json.loads(response.content)
         except json.JSONDecodeError as jde:
-            logger.error(f"[{self.agent_name}] JSON Decode error: {jde}")
+            logger.exception(
+                "[%s] JSON parsing fallback used; returning empty findings",
+                self.agent_name,
+            )
             return {"findings": [], "error": f"Invalid JSON payload: {str(jde)}"}
         except Exception as ex:
-            logger.error(f"[{self.agent_name}] Invocation error: {ex}")
+            logger.exception("[%s] Invocation error", self.agent_name)
             return {"findings": [], "error": str(ex)}

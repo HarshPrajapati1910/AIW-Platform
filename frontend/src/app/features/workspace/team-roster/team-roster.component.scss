@@ -1,0 +1,20 @@
+:host {
+  display: block;
+  color: #e2e8f0;
+}
+
+input,
+select {
+  color: #f1f5f9;
+  caret-color: #818cf8;
+  background: #020617;
+}
+
+input::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+button {
+  color: #ffffff;
+}

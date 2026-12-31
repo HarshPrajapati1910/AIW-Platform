@@ -38,5 +38,11 @@ export const routes: Routes = [
       { path: 'documents/:id', component: DocumentEditorComponent }
     ]
   },
+  {
+    path: 'workspaces',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/workspace/workspace-shell/workspace-shell.component').then(m => m.WorkspaceShellComponent)
+  },
   { path: '**', redirectTo: 'documents' }
 ];

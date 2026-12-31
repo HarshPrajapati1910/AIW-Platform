@@ -1,0 +1,20 @@
+Feature: Stripe Checkout and Webhook Integration
+
+Overview
+Build an end-to-end payment checkout workflow allowing workspace users to pay invoices via Stripe and automatically confirm payment status via signed webhooks. The solution must support reliable payment tracking, idempotent webhook processing, and full test coverage across backend APIs and frontend screens.
+
+Functional Requirements
+
+US-01: Checkout Session API and Angular Payment UI
+Implement a backend endpoint POST /api/payments/checkout in .NET to create a Stripe Checkout session and return a redirect URL to the frontend client.
+Build an Angular checkout summary screen displaying invoice line items, applicable tax, total amount, and a Pay Now button that redirects the user to Stripe.
+Store pending payment records in SQL Server with an initial status of Pending along with the workspace ID, user ID, and Stripe session reference.
+
+US-02: Signed Stripe Webhook Handler
+Implement POST /api/webhooks/stripe to receive and process checkout.session.completed webhook events from Stripe.
+Verify the Stripe webhook signature header using the configured endpoint secret before updating payment status from Pending to Paid in SQL Server.
+Reject any request with a missing or invalid signature with HTTP 401 Unauthorized and log the failed verification attempt.
+
+US-03: Automated E2E and API Verification
+Create automated API integration tests covering valid checkout session creation, valid webhook signature status updates, and invalid signature rejection.
+Add a Playwright UI test verifying that the Angular checkout summary screen renders line items, tax, and totals accurately before initiating payment.

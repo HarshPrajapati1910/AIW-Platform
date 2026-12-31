@@ -1,10 +1,10 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 class TeamMemberInput(BaseModel):
     member_id: str
     full_name: str
-    role: Literal["Developer", "Tester", "PM", "Architect"]
+    role: Literal["Developer", "Tester", "PM", "ProjectManager", "Architect", "WorkspaceOwner"]
     skills: list[str] = Field(default_factory=list)
 
 class PlanRequest(BaseModel):
@@ -29,11 +29,21 @@ class GeneratedWorkTask(BaseModel):
     story_id: str
     title: str
     description: str
-    required_role: Literal["Developer", "Tester"]
+    required_role: str = Field(
+        default="Developer",
+        description="Role for the task: Developer, Tester, Architect, or ProjectManager.",
+    )
     skill_tags: list[str] = Field(default_factory=list)
     acceptance_criteria: list[str] = Field(min_length=1)
     assigned_member_id: str | None = None
     assigned_member_name: str | None = None
+
+    @field_validator("required_role", mode="before")
+    @classmethod
+    def default_missing_required_role(cls, value: str | None) -> str:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return "Developer"
+        return value
 
 class DecomposedTasksOutput(BaseModel):
     tasks: list[GeneratedWorkTask]

@@ -39,3 +39,9 @@ venv/
 ENV/
 env/
 .pytest_cache/
+
+# Runtime logs
+/logs/**/*.log
+/logs/**/*.txt
+/logs/**/*.json
+!/logs/**/.gitkeep

@@ -1,0 +1,192 @@
+<div class="workspace-shell max-w-7xl mx-auto px-4 py-6 text-slate-100 space-y-6">
+      <!-- Top Workspace Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Workspace</label>
+          <select
+            [value]="store.activeWorkspaceId() ?? ''"
+            (change)="onSelectWorkspace($event)"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100 min-w-[240px]">
+            @for (ws of store.workspaces(); track ws.id) {
+              <option [value]="ws.id">{{ ws.name }}</option>
+            }
+          </select>
+
+          <button type="button" (click)="showNewModal.set(!showNewModal())"
+            class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg font-medium transition">
+            + New Workspace
+          </button>
+        </div>
+
+        @if (store.activeWorkspace(); as ws) {
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="text-slate-400">Webhook URL:</span>
+            <code class="bg-slate-950 px-2 py-1 rounded text-indigo-300 border border-slate-800">
+              /api/webhooks/github/{{ ws.id }}
+            </code>
+            <button type="button"
+              (click)="copyText('/api/webhooks/github/' + ws.id, 'Webhook URL')"
+              class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded border border-slate-700">
+              Copy
+            </button>
+            <span class="text-slate-400">Secret:</span>
+            <code class="max-w-44 truncate bg-slate-950 px-2 py-1 rounded text-emerald-300 border border-slate-800">
+              {{ ws.webhookSecret }}
+            </code>
+            <button type="button"
+              (click)="copyText(ws.webhookSecret, 'Webhook secret')"
+              class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded border border-slate-700">
+              Copy
+            </button>
+            @if (copyStatus()) {
+              <span class="text-emerald-400">{{ copyStatus() }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Inline Create Workspace Form -->
+      @if (showNewModal()) {
+        <form (ngSubmit)="onCreateWorkspace()" class="bg-slate-900 border border-indigo-500/40 rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+          <input [(ngModel)]="newWsName" name="wsName" required placeholder="Workspace Name (e.g. Core Payments)"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+          <input [(ngModel)]="newWsRepo" name="wsRepo" placeholder="Git Repo URL (optional)"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+          <input [(ngModel)]="newWsDefaultBranch" name="wsDefaultBranch" placeholder="Default branch"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+          <input [(ngModel)]="newWsDesc" name="wsDesc" placeholder="Description (optional)"
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg px-3 py-1.5">
+              Create
+            </button>
+            <button type="button" (click)="showNewModal.set(false)" class="bg-slate-800 text-slate-300 text-sm rounded-lg px-3 py-1.5">
+              Cancel
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (store.activeWorkspace()) {
+        <!-- Navigation Tabs -->
+        <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
+          <button type="button" (click)="activeTab.set('board')"
+            [class]="activeTab() === 'board' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'"
+            class="tab-button px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+            Kanban Board ({{ store.tasks().length }})
+          </button>
+
+          <button type="button" (click)="activeTab.set('planner')"
+            [class]="activeTab() === 'planner' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'"
+            class="tab-button px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2">
+            PRD AI Planner
+            @if (store.isPlanningInProgress()) {
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            }
+          </button>
+
+          <button type="button" (click)="activeTab.set('team')"
+            [class]="activeTab() === 'team' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'"
+            class="tab-button px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+            Team Roster ({{ store.members().length }})
+          </button>
+
+          <button type="button" (click)="activeTab.set('audits')"
+            [class]="activeTab() === 'audits' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'"
+            class="tab-button px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+            Git PR Audits ({{ store.audits().length }})
+          </button>
+        </div>
+
+        <!-- Tab 1: Kanban Board -->
+        @if (activeTab() === 'board') {
+          <app-kanban-board />
+        }
+
+        <!-- Tab 2: PRD AI Planner -->
+        @if (activeTab() === 'planner') {
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form (ngSubmit)="onUploadPrd()" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3 h-fit">
+              <h3 class="text-sm font-semibold">Upload PRD & Generate Dev/QA Tasks</h3>
+              <input [(ngModel)]="prdTitle" name="prdTitle" required placeholder="Feature Title (e.g. Stripe Billing)"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+              <input type="file" accept=".md,.txt" (change)="onFileSelected($event)"
+                class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200" />
+              <button type="submit" [disabled]="!selectedFile() || uploading()"
+                class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium py-2 rounded-lg transition">
+                {{ uploading() ? 'Uploading...' : 'Enqueue AI Task Breakdown' }}
+              </button>
+            </form>
+
+            <div class="lg:col-span-2 space-y-3">
+              @for (doc of store.documents(); track doc.id) {
+                <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <h4 class="text-sm font-semibold text-slate-100">{{ doc.title }}</h4>
+                    <p class="text-xs text-slate-400">{{ doc.originalFileName }} • {{ doc.createdAt | date:'short' }}</p>
+                    @if (doc.planningError) {
+                      <p class="text-xs text-rose-400 mt-1">{{ doc.planningError }}</p>
+                    }
+                  </div>
+                  <span class="text-xs px-2.5 py-1 rounded-full font-medium"
+                    [class]="doc.planningStatus === 'Completed' ? 'bg-emerald-500/15 text-emerald-300' :
+                             doc.planningStatus === 'Failed' ? 'bg-rose-500/15 text-rose-300' :
+                             'bg-amber-500/15 text-amber-300'">
+                    {{ doc.planningStatus }}
+                  </span>
+                </div>
+              } @empty {
+                <div class="text-center py-12 text-sm text-slate-500 border border-dashed border-slate-800 rounded-xl">
+                  Upload a .md or .txt PRD to let LangGraph break it into User Stories and assigned Dev/QA tasks.
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Tab 3: Team Roster -->
+        @if (activeTab() === 'team') {
+          <app-team-roster />
+        }
+
+        <!-- Tab 4: Git PR Audits -->
+        @if (activeTab() === 'audits') {
+          <div class="space-y-3">
+            @for (audit of store.audits(); track audit.id) {
+              <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-semibold text-slate-100">PR #{{ audit.pullRequestNumber ?? '?' }}</span>
+                      @if (audit.workTaskId) {
+                        <span class="text-[11px] px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                          Task {{ audit.workTaskId }}
+                        </span>
+                      }
+                    </div>
+                    <p class="text-sm text-slate-300">{{ audit.executiveSummary }}</p>
+                  </div>
+                  <div class="text-xs font-mono text-slate-400">
+                    {{ audit.branchName || 'unknown branch' }} • {{ audit.commitSha?.slice(0, 7) || '------' }}
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <p class="text-xs text-slate-400">{{ audit.createdAtUtc | date:'medium' }}</p>
+                  <button type="button" (click)="toggleAudit(audit.id)"
+                    class="text-xs text-indigo-400 hover:text-indigo-300">
+                    {{ expandedAuditId() === audit.id ? 'Hide traceability JSON' : 'View traceability JSON' }}
+                  </button>
+                </div>
+                @if (expandedAuditId() === audit.id) {
+                  <pre class="max-h-80 overflow-auto bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 whitespace-pre-wrap">{{ formatTraceability(audit.traceabilitySummaryJson) }}</pre>
+                }
+              </div>
+            } @empty {
+              <div class="text-center py-12 text-sm text-slate-500 border border-dashed border-slate-800 rounded-xl">
+                No GitHub PR audits recorded yet. Trigger a Pull Request webhook to audit code automatically.
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>

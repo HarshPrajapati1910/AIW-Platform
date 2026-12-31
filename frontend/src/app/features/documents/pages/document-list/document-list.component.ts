@@ -39,7 +39,11 @@ export class DocumentListComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.loadDocuments();
+    if (this.auth.isAuthenticated()) {
+      this.loadDocuments();
+    } else {
+      this.isLoading.set(false);
+    }
   }
 
   loadDocuments(): void {

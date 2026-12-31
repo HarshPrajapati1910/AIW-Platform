@@ -1,1 +1,17 @@
+@if (auth.isAuthenticated() && !router.url.startsWith('/login')) {
+  <nav class="app-mode-nav" aria-label="Primary navigation">
+    <div class="app-mode-brand">
+      <span class="app-mode-mark">AIW</span>
+      <span>AIW Platform</span>
+    </div>
+    <div class="app-mode-links">
+      <a routerLink="/documents" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+        Personal Sandbox
+      </a>
+      <a routerLink="/workspaces" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Corporate Workspace
+      </a>
+    </div>
+  </nav>
+}
 <router-outlet></router-outlet>

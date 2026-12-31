@@ -1,4 +1,6 @@
 import asyncio
+import logging
+import time
 from fastapi import APIRouter, Header, HTTPException
 from app.config import settings
 from app.domain.planner_models import PlanRequest, PlanResponse
@@ -9,6 +11,7 @@ from app.services.git_fetcher import ephemeral_repo_clone
 from app.graph.workflow import review_graph
 
 router = APIRouter(prefix="/v1", tags=["Workspace Planner"])
+logger = logging.getLogger("ai_service.planner")
 
 # Serialize heavy local Ollama invocations so VRAM/RAM never spikes under concurrent jobs
 _llm_semaphore = asyncio.Semaphore(1)
@@ -29,6 +32,17 @@ async def generate_workspace_plan(
     payload: PlanRequest,
     x_internal_key: str | None = Header(default=None),
 ):
+    started = time.perf_counter()
+    logger.info(
+        "Workspace plan request started",
+        extra={
+            "operation": "documents.plan",
+            "input_counts": {
+                "team_roster": len(payload.team_roster),
+                "document_characters": len(payload.document_text),
+            },
+        },
+    )
     if x_internal_key != settings.INTERNAL_API_KEY:
         raise HTTPException(status_code=401, detail="Invalid or missing internal service key.")
 
@@ -46,27 +60,46 @@ async def generate_workspace_plan(
                 },
             )
         except Exception as ex:
+            logger.exception("Workspace planner graph execution failed")
             raise HTTPException(status_code=500, detail=f"Planner graph execution failed: {ex}") from ex
 
-    return PlanResponse(
+    result = PlanResponse(
         workspace_id=payload.workspace_id,
         project_document_id=payload.project_document_id,
         stories=final_state["stories"],
         tasks=final_state["tasks"],
     )
+    logger.info(
+        "Workspace plan request completed",
+        extra={
+            "operation": "documents.plan",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+            "output_counts": {
+                "stories": len(result.stories),
+                "tasks": len(result.tasks),
+                "assigned_members": sum(1 for task in result.tasks if task.assigned_member_id),
+            },
+        },
+    )
+    return result
 
 @router.post("/audit/git-pr")
 async def audit_git_pull_request(
     payload: GitAuditRequest,
     x_internal_key: str | None = Header(default=None),
 ):
+    started = time.perf_counter()
+    logger.info(
+        "Git pull request audit started",
+        extra={"operation": "audit.git-pr", "input_counts": {"acceptance_criteria": len(payload.acceptance_criteria)}},
+    )
     if x_internal_key != settings.INTERNAL_API_KEY:
         raise HTTPException(status_code=401, detail="Invalid or missing internal service key.")
 
     ALLOWED_EXTS = {".cs", ".py", ".ts", ".html", ".sql", ".js"}
 
     async with _llm_semaphore:
-        def _run_ephemeral_audit() -> dict:
+        async def _run_ephemeral_audit() -> dict:
             with ephemeral_repo_clone(payload.repo_url, payload.branch, payload.git_token) as repo_dir:
                 collected_files: list[str] = []
                 total_chars = 0
@@ -100,14 +133,21 @@ async def audit_git_pull_request(
                     f"Repository Snapshot:\n{combined_code}"
                 )
 
-                result = review_graph.invoke({
-                    "document_content": review_input,
-                    "file_name": f"PR-{payload.pull_request_number or payload.commit_sha[:7]}",
+                result = await review_graph.ainvoke({
+                    "source_code": review_input,
+                    "filename": f"PR-{payload.pull_request_number or payload.commit_sha[:7]}",
                 })
                 return result
 
         try:
-            audit_result = await asyncio.to_thread(_run_ephemeral_audit)
+            audit_result = await _run_ephemeral_audit()
+            logger.info(
+                "Git pull request audit completed",
+                extra={
+                    "operation": "audit.git-pr",
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                },
+            )
             return {
                 "workspace_id": payload.workspace_id,
                 "work_task_id": payload.work_task_id,
@@ -116,4 +156,12 @@ async def audit_git_pull_request(
                 "audit_result": audit_result,
             }
         except Exception as ex:
+            logger.exception("Ephemeral Git audit failed")
             raise HTTPException(status_code=500, detail=f"Ephemeral Git audit failed: {ex}") from ex
+    logger.info(
+        "Git pull request audit completed",
+        extra={
+            "operation": "audit.git-pr",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+        },
+    )

@@ -20,6 +20,8 @@ public sealed class WorkspacePlannerService(
 
         if (doc is null) return;
 
+        var createdTasks = new List<WorkTask>();
+
         try
         {
             doc.PlanningStatus = "Processing";
@@ -49,20 +51,24 @@ public sealed class WorkspacePlannerService(
                 {
                     Guid.TryParse(t.AssignedMemberId, out var parsedMemberId);
 
-                    db.WorkTasks.Add(new WorkTask
+                    var workTask = new WorkTask
                     {
                         WorkspaceId = workspaceId,
                         ProjectDocumentId = projectDocumentId,
-                        TaskCode = t.TaskCode,
-                        StoryId = t.StoryId,
-                        Title = t.Title,
-                        Description = t.Description,
-                        RequiredRole = t.RequiredRole,
+                        TaskCode = string.IsNullOrWhiteSpace(t.TaskCode)
+                            ? $"AIW-{Guid.NewGuid():N}"[..32]
+                            : t.TaskCode,
+                        StoryId = string.IsNullOrWhiteSpace(t.StoryId) ? "UNKNOWN" : t.StoryId,
+                        Title = string.IsNullOrWhiteSpace(t.Title) ? "Untitled task" : t.Title,
+                        Description = t.Description ?? string.Empty,
+                        RequiredRole = string.IsNullOrWhiteSpace(t.RequiredRole) ? "Developer" : t.RequiredRole,
                         SkillTagsJson = JsonSerializer.Serialize(t.SkillTags ?? []),
                         AcceptanceCriteriaJson = JsonSerializer.Serialize(t.AcceptanceCriteria ?? []),
                         Status = "Backlog",
                         AssignedMemberId = parsedMemberId == Guid.Empty ? null : parsedMemberId
-                    });
+                    };
+                    createdTasks.Add(workTask);
+                    db.WorkTasks.Add(workTask);
                 }
             }
 
@@ -72,9 +78,10 @@ public sealed class WorkspacePlannerService(
         }
         catch (Exception ex)
         {
+            db.WorkTasks.RemoveRange(createdTasks);
             doc.PlanningStatus = "Failed";
             doc.PlanningError = ex.Message;
-            await db.SaveChangesAsync(ct);
+            await db.SaveChangesAsync(CancellationToken.None);
             throw;
         }
     }

@@ -1,0 +1,64 @@
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <form (ngSubmit)="onAddMember()" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3 h-fit">
+        <h3 class="text-sm font-semibold text-slate-100">Add Engineer or QA Tester</h3>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+          <input [(ngModel)]="fullName" name="fullName" required placeholder="e.g. Aarav Patel"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Work Email</label>
+          <input [(ngModel)]="email" name="email" type="email" required placeholder="aarav@company.com"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Role (Used by AI Allocator)</label>
+          <select [(ngModel)]="role" name="role"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100">
+            <option value="Developer">Developer</option>
+            <option value="Tester">Tester (QA)</option>
+            <option value="Architect">Architect</option>
+            <option value="ProjectManager">Project Manager</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Skills (Comma-separated)</label>
+          <input [(ngModel)]="skillsInput" name="skills" placeholder="C#, .NET, Angular, Playwright"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-100" />
+        </div>
+
+        <button type="submit" [disabled]="submitting()"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium py-2 rounded-lg transition">
+          {{ submitting() ? 'Adding...' : 'Add to Workspace Roster' }}
+        </button>
+      </form>
+
+      <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 h-fit">
+        @for (member of store.members(); track member.id) {
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-1">
+              <h4 class="text-sm font-semibold text-slate-100">{{ member.fullName }}</h4>
+              <span class="text-xs px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                {{ member.role }}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">{{ member.email }}</p>
+            <div class="flex flex-wrap gap-1.5">
+              @for (skill of member.skills; track skill) {
+                <span class="text-[11px] bg-slate-950 text-slate-300 border border-slate-700 px-2 py-0.5 rounded">
+                  {{ skill }}
+                </span>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="col-span-2 text-center py-12 text-sm text-slate-500 border border-dashed border-slate-800 rounded-xl">
+            No team members added yet. Add Developers and Testers so AI can auto-assign tasks.
+          </div>
+        }
+      </div>
+    </div>

@@ -338,6 +338,8 @@ The following items are important when modifying the repository:
 
 Use `AIW_PLATFORM_MASTER_SPECIFICATION.md` for enterprise feature details and `aiw_platform_mvp1_execution_blueprint.md` for MVP1 execution planning.
 
+For end-user setup and feature usage, see [MVP1 Corporate Workspace User Manual](MVP1_CORPORATE_WORKSPACE_USER_MANUAL.md).
+
 ## Local startup
 
 ### Prerequisites
